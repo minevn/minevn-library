@@ -1,6 +1,7 @@
 package net.minevn.libs.bukkit.dialog.via
 
 import com.viaversion.nbt.tag.CompoundTag
+import com.viaversion.nbt.tag.IntArrayTag
 import com.viaversion.nbt.tag.ListTag
 import net.kyori.adventure.text.Component
 import net.minevn.libs.bukkit.dialog.AfterAction
@@ -10,6 +11,7 @@ import net.minevn.libs.bukkit.dialog.DialogAction
 import net.minevn.libs.bukkit.dialog.DialogBody
 import net.minevn.libs.bukkit.dialog.DialogButton
 import net.minevn.libs.bukkit.dialog.DialogInput
+import net.minevn.libs.bukkit.dialog.DialogPlayerHead
 import net.minevn.libs.bukkit.dialog.DialogResponse
 import net.minevn.libs.bukkit.dialog.DialogTextRun
 import net.minevn.libs.bukkit.dialog.MultiActionDialog
@@ -28,6 +30,7 @@ import net.minevn.libs.bukkit.dialog.NoticeDialog
  * @param token chuỗi phân biệt lần mở dialog, nằm trong id của callback
  * @param separator chuỗi ngăn cách giá trị trong lệnh callback
  * @param useCustomAction callback qua custom_click_action thay vì lệnh ẩn
+ * @param playerHeads client vẽ được đầu người chơi trong chữ (1.21.9+), không thì [DialogTextRun.head] hiện chữ thay thế
  * @throws IllegalArgumentException nếu dialog có input trùng key
  */
 internal class DialogEncoder(
@@ -35,6 +38,7 @@ internal class DialogEncoder(
     private val token: String,
     private val separator: String,
     private val useCustomAction: Boolean,
+    private val playerHeads: Boolean = false,
 ) {
     val keys: List<String> = dialog.inputs.map { it.key }
     val handlers = mutableListOf<(DialogResponse) -> Unit>()
@@ -122,11 +126,19 @@ internal class DialogEncoder(
      * @return NBT component của đoạn chữ
      */
     private fun encodeRun(run: DialogTextRun) = CompoundTag().apply {
-        putString("text", run.text)
-        run.font?.let { putString("font", it) }
-        run.color?.let { putString("color", "#%06x".format(it)) }
-        if (run.bold) {
-            putBoolean("bold", true)
+        val head = run.head?.takeIf { playerHeads }
+        if (head != null) {
+            putString("type", "object")
+            putString("object", "player")
+            put("player", encodeProfile(head))
+            putBoolean("hat", head.hat)
+        } else {
+            putString("text", run.text)
+            run.font?.let { putString("font", it) }
+            run.color?.let { putString("color", "#%06x".format(it)) }
+            if (run.bold) {
+                putBoolean("bold", true)
+            }
         }
         if (!run.shadow) {
             putInt("shadow_color", 0)
@@ -325,6 +337,26 @@ internal class DialogEncoder(
      * @param tags các compound
      * @return ListTag chứa các compound, giữ thứ tự
      */
+    /**
+     * @param head đầu người chơi
+     * @return NBT profile của đầu người chơi
+     */
+    private fun encodeProfile(head: DialogPlayerHead) = CompoundTag().apply {
+        head.name?.let { putString("name", it) }
+        head.uuid?.let {
+            val most = it.mostSignificantBits
+            val least = it.leastSignificantBits
+            put("id", IntArrayTag(intArrayOf((most shr 32).toInt(), most.toInt(), (least shr 32).toInt(), least.toInt())))
+        }
+        head.textures?.let { textures ->
+            put("properties", compoundList(listOf(CompoundTag().apply {
+                putString("name", "textures")
+                putString("value", textures)
+                head.signature?.let { putString("signature", it) }
+            })))
+        }
+    }
+
     private fun compoundList(tags: List<CompoundTag>) = ListTag(CompoundTag::class.java).apply { tags.forEach(::add) }
 
     companion object {

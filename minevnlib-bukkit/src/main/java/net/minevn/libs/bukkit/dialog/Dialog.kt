@@ -1,6 +1,7 @@
 package net.minevn.libs.bukkit.dialog
 
 import net.kyori.adventure.text.Component
+import java.util.UUID
 
 /**
  * Model của dialog theo format 1.21.6 (data-driven dialog).
@@ -167,6 +168,8 @@ sealed class DialogBody {
  * @param click [DialogAction.Callback] trong chữ nhận [DialogResponse.values] rỗng vì click chữ không gửi được input.
  *   Click chữ cũng áp [Dialog.afterAction] như nút
  * @param tooltip chữ hiện khi trỏ chuột vào đoạn chữ, null là không có
+ * @param head vẽ đầu người chơi thay cho chữ ở client 1.21.9+; client cũ hơn và backend Paper vẫn hiện [text],
+ *   nên [text] phải tiến bút đúng [DialogPlayerHead.ADVANCE] để không lệch phần sau
  * @throws IllegalArgumentException nếu [color] hoặc [font] không hợp lệ
  */
 class DialogTextRun(
@@ -177,6 +180,7 @@ class DialogTextRun(
     val shadow: Boolean = false,
     val click: DialogAction? = null,
     val tooltip: Component? = null,
+    val head: DialogPlayerHead? = null,
 ) {
     // codec của client từ chối, ở đường ViaVersion player sẽ bị ngắt kết nối
     init {
@@ -187,6 +191,33 @@ class DialogTextRun(
     companion object {
         // không dùng Key.parseable: server cũ có Adventure < 4.13 chưa có hàm này
         private val FONT_PATTERN = Regex("([a-z0-9_.-]+:)?[a-z0-9_./-]+")
+    }
+}
+
+/**
+ * Đầu người chơi 8px trong chữ (object component, client 1.21.9+).
+ * Có [textures] thì client vẽ skin này luôn, không thì tự tra skin theo [name] / [uuid].
+ *
+ * @param name tên người chơi
+ * @param uuid uuid người chơi
+ * @param textures giá trị property `textures` của profile, null là để client tự tra
+ * @param signature chữ ký của [textures], null nếu không có
+ * @param hat vẽ cả lớp ngoài của đầu
+ */
+class DialogPlayerHead(
+    val name: String? = null,
+    val uuid: UUID? = null,
+    val textures: String? = null,
+    val signature: String? = null,
+    val hat: Boolean = true,
+) {
+    init {
+        require(name != null || uuid != null || textures != null) { "Cần ít nhất name, uuid hoặc textures" }
+    }
+
+    companion object {
+        /** Bút tiến sau khi vẽ đầu: 8px hình và 1px cách như glyph. */
+        const val ADVANCE = 9
     }
 }
 

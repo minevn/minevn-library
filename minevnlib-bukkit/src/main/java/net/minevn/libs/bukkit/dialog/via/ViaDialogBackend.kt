@@ -38,7 +38,7 @@ internal class ViaDialogBackend : DialogBackend {
     override fun show(player: Player, dialog: Dialog) {
         val token = sessions.newToken()
         val separator = sessions.newSeparator()
-        val encoder = DialogEncoder(dialog, token, separator, clickHook != null)
+        val encoder = DialogEncoder(dialog, token, separator, clickHook != null, ViaDialogSender.supportsPlayerHeads(player))
         val tag = encoder.encode()
 
         if (encoder.handlers.isEmpty()) {
