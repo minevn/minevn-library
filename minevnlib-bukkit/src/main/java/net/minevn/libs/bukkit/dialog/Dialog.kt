@@ -216,8 +216,12 @@ class DialogPlayerHead(
     }
 
     companion object {
-        /** Bút tiến sau khi vẽ đầu: đúng 8px hình, không có 1px cách như glyph. */
-        const val ADVANCE = 8
+        /**
+         * Bút tiến sau khi vẽ đầu: đúng 8px hình, không có 1px cách như glyph.
+         * Không dùng const để plugin khác đọc lúc chạy, không bị chép cứng giá trị cũ lúc biên dịch.
+         */
+        @JvmField
+        val ADVANCE = 8
     }
 }
 
