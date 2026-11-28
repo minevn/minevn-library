@@ -216,8 +216,8 @@ class DialogPlayerHead(
     }
 
     companion object {
-        /** Bút tiến sau khi vẽ đầu: 8px hình và 1px cách như glyph. */
-        const val ADVANCE = 9
+        /** Bút tiến sau khi vẽ đầu: đúng 8px hình, không có 1px cách như glyph. */
+        const val ADVANCE = 8
     }
 }
 
