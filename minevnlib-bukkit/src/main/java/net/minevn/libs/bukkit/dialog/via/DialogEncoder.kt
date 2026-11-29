@@ -4,18 +4,7 @@ import com.viaversion.nbt.tag.CompoundTag
 import com.viaversion.nbt.tag.IntArrayTag
 import com.viaversion.nbt.tag.ListTag
 import net.kyori.adventure.text.Component
-import net.minevn.libs.bukkit.dialog.AfterAction
-import net.minevn.libs.bukkit.dialog.ConfirmationDialog
-import net.minevn.libs.bukkit.dialog.Dialog
-import net.minevn.libs.bukkit.dialog.DialogAction
-import net.minevn.libs.bukkit.dialog.DialogBody
-import net.minevn.libs.bukkit.dialog.DialogButton
-import net.minevn.libs.bukkit.dialog.DialogInput
-import net.minevn.libs.bukkit.dialog.DialogPlayerHead
-import net.minevn.libs.bukkit.dialog.DialogResponse
-import net.minevn.libs.bukkit.dialog.DialogTextRun
-import net.minevn.libs.bukkit.dialog.MultiActionDialog
-import net.minevn.libs.bukkit.dialog.NoticeDialog
+import net.minevn.libs.bukkit.dialog.*
 
 /**
  * Encode [Dialog] thành NBT inline của packet show_dialog (1.21.6).
@@ -334,10 +323,6 @@ internal class DialogEncoder(
     private fun CompoundTag.putLabel(label: Component) = put("label", ComponentNbt.toNbt(label))
 
     /**
-     * @param tags các compound
-     * @return ListTag chứa các compound, giữ thứ tự
-     */
-    /**
      * @param head đầu người chơi
      * @return NBT profile của đầu người chơi
      */
@@ -357,6 +342,10 @@ internal class DialogEncoder(
         }
     }
 
+    /**
+     * @param tags các compound
+     * @return ListTag chứa các compound, giữ thứ tự
+     */
     private fun compoundList(tags: List<CompoundTag>) = ListTag(CompoundTag::class.java).apply { tags.forEach(::add) }
 
     companion object {
