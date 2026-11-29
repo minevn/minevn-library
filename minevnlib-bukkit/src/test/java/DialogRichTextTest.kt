@@ -1,25 +1,33 @@
 import com.viaversion.nbt.tag.CompoundTag
+import com.viaversion.nbt.tag.IntArrayTag
 import com.viaversion.nbt.tag.ListTag
 import net.minevn.libs.bukkit.dialog.DialogAction
 import net.minevn.libs.bukkit.dialog.DialogBody
 import net.minevn.libs.bukkit.dialog.DialogButton
+import net.minevn.libs.bukkit.dialog.DialogPlayerHead
 import net.minevn.libs.bukkit.dialog.DialogTextRun
 import net.minevn.libs.bukkit.dialog.NoticeDialog
 import net.minevn.libs.bukkit.dialog.via.DialogEncoder
 import net.kyori.adventure.text.Component
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import java.util.UUID
 
 class DialogRichTextTest {
-    private fun encode(useCustomAction: Boolean, vararg runs: DialogTextRun): Pair<DialogEncoder, List<CompoundTag>> {
+    private fun encode(
+        useCustomAction: Boolean,
+        vararg runs: DialogTextRun,
+        playerHeads: Boolean = false,
+    ): Pair<DialogEncoder, List<CompoundTag>> {
         val dialog = NoticeDialog(
             title = Component.empty(),
             action = DialogButton(Component.empty(), width = 2),
             body = listOf(DialogBody.RichText(runs.toList(), 400)),
         )
-        val encoder = DialogEncoder(dialog, "tokenvalue", "~s~", useCustomAction)
+        val encoder = DialogEncoder(dialog, "tokenvalue", "~s~", useCustomAction, playerHeads)
         val body = encoder.encode().getListTag("body", CompoundTag::class.java)!![0]
         assertEquals("minecraft:plain_message", body.getString("type"))
         assertEquals(400, body.getInt("width"))
@@ -84,6 +92,31 @@ class DialogRichTextTest {
         // body encode trước nút: index 0 là chữ, index 1 là nút
         assertEquals(setOf(0), encoder.textHandlers)
         assertEquals(2, encoder.handlers.size)
+    }
+
+    @Test
+    fun testPlayerHeadIsObjectOnNewClient() {
+        val head = DialogPlayerHead("Steve", UUID(1L, 2L), "abc", "sig")
+        val (_, tags) = encode(true, DialogTextRun("x", "x:y", head = head), playerHeads = true)
+        assertEquals("object", tags[0].getString("type"))
+        assertEquals("player", tags[0].getString("object"))
+        assertFalse(tags[0].contains("text"))
+        assertFalse(tags[0].contains("font"))
+        val profile = tags[0].getCompoundTag("player")!!
+        assertEquals("Steve", profile.getString("name"))
+        assertArrayEquals(intArrayOf(0, 1, 0, 2), (profile.get("id") as IntArrayTag).value)
+        val property = profile.getListTag("properties", CompoundTag::class.java)!![0]
+        assertEquals("textures", property.getString("name"))
+        assertEquals("abc", property.getString("value"))
+        assertEquals("sig", property.getString("signature"))
+    }
+
+    @Test
+    fun testPlayerHeadFallsBackToTextOnOldClient() {
+        val (_, tags) = encode(true, DialogTextRun("x", "x:y", head = DialogPlayerHead("Steve")))
+        assertEquals("x", tags[0].getString("text"))
+        assertEquals("x:y", tags[0].getString("font"))
+        assertFalse(tags[0].contains("player"))
     }
 
     @Test

@@ -26,6 +26,10 @@ internal object ViaDialogSender {
         return version.newerThanOrEqualTo(ProtocolVersion.v1_21_6) && connection(player) != null
     }
 
+    /** @return true nếu client của player vẽ được đầu người chơi trong chữ (1.21.9+) */
+    fun supportsPlayerHeads(player: Player): Boolean =
+        Via.getAPI().getPlayerProtocolVersion(player.uniqueId)?.newerThanOrEqualTo(ProtocolVersion.v1_21_9) == true
+
     /**
      * Gửi packet show_dialog, bỏ qua nếu Via không có kết nối của player.
      *
