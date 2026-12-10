@@ -65,6 +65,7 @@ tasks {
         relocate("com.zaxxer.hikari", "net.minevn.libs.hikari")
         relocate("com.fasterxml.jackson", "net.minevn.libs.jackson")
         relocate("com.google.gson", "net.minevn.libs.gson")
+        relocate("com.google.zxing", "net.minevn.libs.zxing")
         relocate("net.wesjd.anvilgui", "net.minevn.libs.anvilgui")
         relocate("com.cryptomorin.xseries", "net.minevn.libs.xseries")
         relocate("com.cronutils", "net.minevn.libs.cronutils")

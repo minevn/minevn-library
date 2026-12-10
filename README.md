@@ -213,3 +213,92 @@ Callback (mọi backend):
 - Dialog `NONE` nhận nhiều click, nút chạy async cần gọi `DialogAPI.lock` trước khi rời main thread để chặn click đúp
   - Dialog vẫn hiện, click callback bị bỏ qua, nên không chớp như `DialogAPI.clear`
   - `show` dialog mới thì tự mở khoá, nhánh không mở dialog mới phải gọi `DialogAPI.unlock`
+
+### VietQR
+
+[`VietQRUtils`](minevnlib-master/src/main/java/net/minevn/libs/VietQRUtils.kt)
+tạo VietQR chuyển khoản qua NAPAS 247. Danh sách ngân hàng nằm sẵn trong JAR nên không cần gọi API bên ngoài.
+
+```kotlin
+import net.minevn.libs.VietQRUtils
+
+val qr = VietQRUtils.generate(
+    bank = "VCB",
+    accountNumber = "00123456789",
+    amount = 50_000L,
+    description = "Nạp MineVN 123",
+)
+```
+
+- `bank` nhận bank code hoặc BIN, ví dụ `VCB` hoặc `970436`.
+  - Dùng `findBank("VCB")` để tra cứu hoặc `getBanks().filter { it.transferSupported }` để làm danh sách chọn ngân hàng.
+- Truyền số tài khoản dưới dạng `String` để giữ số `0` ở đầu.
+- `amount` là số nguyên dương tính theo VND. Bỏ qua hoặc truyền `null` để người chuyển tự nhập.
+- `description` được bỏ dấu và chuẩn hóa về chữ cái ASCII, chữ số và dấu cách.
+  - Ví dụ `Nạp MineVN 123` thành `Nap MineVN 123`. Giới hạn 25 ký tự sau khi chuẩn hóa.
+- `size` mặc định là `512`; cũng có thể chọn `128`, `256` hoặc `1024`.
+- Có thể truyền `icon` dưới dạng `ByteArray` chứa ảnh PNG để chèn vào giữa QR.
+  - PNG tối đa 2 MiB và 2048 × 2048 pixel. Nếu QR có icon không decode được, thử tăng `size` hoặc bỏ icon.
+
+#### Render lên Bukkit map
+
+Ví dụ dùng Bukkit API trên Paper 1.20.4. Tạo QR với `size = 128` để vẽ nguyên ảnh lên map,
+không resize hay cắt mất quiet zone.
+
+```kotlin
+import net.minevn.libs.VietQRUtils
+import org.bukkit.Bukkit
+import org.bukkit.Material
+import org.bukkit.World
+import org.bukkit.entity.Player
+import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.meta.MapMeta
+import org.bukkit.map.MapCanvas
+import org.bukkit.map.MapRenderer
+import org.bukkit.map.MapView
+
+fun createQrMap(world: World, qr: VietQRUtils.VietQRResult): ItemStack {
+    val image = qr.toBufferedImage()
+    val view = Bukkit.createMap(world)
+    for (renderer in view.renderers.toList()) {
+        view.removeRenderer(renderer)
+    }
+    view.addRenderer(object : MapRenderer() {
+        private var drawn = false
+
+        override fun render(map: MapView, canvas: MapCanvas, player: Player) {
+            if (!drawn) {
+                canvas.drawImage(0, 0, image)
+                drawn = true
+            }
+        }
+    })
+
+    val item = ItemStack(Material.FILLED_MAP)
+    val meta = item.itemMeta as MapMeta
+    meta.setMapView(view)
+    item.setItemMeta(meta)
+    return item
+}
+```
+
+##### Tạo QR có icon trên map
+
+Đặt `vietqr-icon.png` trong `src/main/resources` của plugin. Đọc ảnh từ JAR của plugin (`plugin` là instance plugin của bạn)
+rồi truyền PNG bytes vào `icon` khi gọi `generate`:
+
+```kotlin
+val icon = checkNotNull(plugin.getResource("vietqr-icon.png")) {
+    "Thiếu vietqr-icon.png trong JAR của plugin."
+}.use { it.readBytes() }
+
+val qrWithIcon = VietQRUtils.generate(
+    bank = "VCB",
+    accountNumber = "00123456789",
+    amount = 50_000L,
+    description = "Nap MineVN",
+    size = 512,
+    icon = icon,
+)
+```
+
