@@ -24,17 +24,20 @@ import java.util.function.Consumer
  * - [runAsyncTimer]: backward compatibility API for [runTimerAsync].
  */
 object FoliaUtils {
+    // Checked once: on non-Folia servers every lookup throws ClassNotFoundException, and each scheduled task calls isFolia
+    private val runningOnFolia = try {
+        Class.forName("io.papermc.paper.threadedregions.RegionizedServer")
+        true
+    } catch (_: ClassNotFoundException) {
+        false
+    }
+
     /**
      * Check if the server is running on Folia
      */
     @JvmStatic
     fun isFolia(): Boolean {
-        return try {
-            Class.forName("io.papermc.paper.threadedregions.RegionizedServer")
-            true
-        } catch (_: ClassNotFoundException) {
-            false
-        }
+        return runningOnFolia
     }
 
     /**
