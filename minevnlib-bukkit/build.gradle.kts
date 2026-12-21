@@ -8,7 +8,7 @@ dependencies {
     compileOnly("com.destroystokyo.paper:paper-api:1.13.2-R0.1-SNAPSHOT")
 
     // other libs
-    implementation("com.github.cryptomorin:XSeries:14.0.0") { isTransitive = false }
+    implementation("com.github.cryptomorin:XSeries:14.1.0") { isTransitive = false }
     implementation("net.wesjd:anvilgui:1.10.13-SNAPSHOT")
     // dialog qua ViaVersion: api có Holder, Types, nbt, mcstructs; common có packet type + protocol 1.21.6
     compileOnly("com.viaversion:viaversion-api:5.11.0")
